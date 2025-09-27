@@ -1,0 +1,249 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct persona
+{
+	char *nombre;
+	char *estado;//preferente o normal
+	char *tramite; //cajero o ventanilla
+	int id;
+	struct persona *anterior;
+	struct persona *siguiente;
+}TPersona;
+
+typedef struct
+{
+	TPersona *inicio;
+	TPersona *fin;
+}TCabs;
+
+void inicializaListaDoble(TCabs *l)
+{
+	l->inicio=l->fin=NULL;
+}
+
+TPersona *crearPersona(char *nom, char *est, char *tram, int id)
+{
+	TPersona *nuevo=(TPersona*) malloc(sizeof(TPersona));
+	if(nuevo)
+	{
+		nuevo->nombre = (char*)malloc(strlen(nom)+1);
+		strcpy(nuevo->nombre,nom);
+		nuevo->estado = (char*)malloc(strlen(est)+1);
+		strcpy(nuevo->estado,est);
+		nuevo->tramite = (char*)malloc(strlen(tram)+1);
+		strcpy(nuevo->tramite,tram);
+		nuevo->id=id;
+		nuevo->siguiente=NULL;
+		nuevo->anterior=NULL;
+	}
+	return nuevo;
+}
+
+void insertarEnFila(TCabs *cs, char *nom, char *est, char *tram, int id)
+{
+	TPersona *nuevo =crearPersona(nom, est, tram, id);
+	if(nuevo)
+	{
+		if(!cs->fin)
+			cs->inicio=cs->fin=nuevo;
+		else
+		{
+			nuevo->anterior=cs->fin;
+			cs->fin->siguiente=nuevo;
+			cs->fin=nuevo;
+		}
+	}
+}
+
+TPersona *eliminaInicio(TCabs *cs)
+{
+	TPersona *aux = NULL;
+	if(cs->inicio != NULL)
+	{
+		aux = cs->inicio;  
+		cs->inicio = aux->siguiente;
+		if(!cs->inicio) 
+			cs->fin = NULL;
+		else
+			cs->inicio->anterior = NULL;
+		
+		aux->siguiente = aux->anterior = NULL;
+	}
+	return aux; 
+}
+
+TPersona *eliminaFinal(TCabs *cs)
+{
+	TPersona *aux = NULL;
+	if(cs->fin != NULL)
+	{
+		aux = cs->fin; 
+		cs->fin = aux->anterior; 
+		if(!cs->fin) 
+			cs->inicio = NULL;
+		else
+			cs->fin->siguiente = NULL;
+		
+		aux->siguiente = aux->anterior = NULL; 
+	}
+	return aux; 
+}
+
+TPersona *eliminaPersona(TCabs *cs, int id)
+{
+	TPersona *aux = NULL;
+	TPersona *corre;
+	
+	if(cs->inicio != NULL)
+	{
+		if(cs->inicio->id == id) 
+			aux = eliminaInicio(cs);
+		else if(cs->fin->id == id) 
+			aux = eliminaFinal(cs);
+		else
+		{
+			corre = cs->inicio;
+			while(corre && corre->id != id)
+				corre = corre->siguiente;
+			
+			if(corre)
+			{
+				aux = corre;
+				corre->anterior->siguiente = corre->siguiente;
+				corre->siguiente->anterior = corre->anterior;
+				aux->siguiente = aux->anterior = NULL;
+			}
+		}
+	}
+	return aux; 
+}
+
+void liberarPersona(TPersona *p)
+{
+	if(p)
+	{
+		free(p->nombre);
+		free(p->estado);
+		free(p->tramite);
+		free(p);
+	}
+}
+
+void mostrarFila(TCabs *cs)
+{
+	TPersona *aux = cs->inicio;
+	int i=1;
+	while(aux!=NULL)
+	{
+		printf("\nPersona %d en la fila\n", i);
+		printf("Nombre: %s\n", aux->nombre);
+		printf("Estado: %s\n", aux->estado);
+		printf("Tramite: %s\n", aux->tramite);
+		printf("ID: %d\n", aux->id);
+		i++;
+		aux = aux->siguiente;
+	}
+}
+
+void mostrarTramite(TCabs *cs)
+{
+	TPersona *aux = cs->inicio;
+	int i=1;
+	while(aux!=NULL)
+	{
+		if(strcmp(aux->tramite, "cajero")==0)
+		{
+			printf("\nPersona %d en la fila esta en el Cajero\n", i);
+			printf("Nombre: %s\n", aux->nombre);
+			printf("ID: %d\n", aux->id);
+		}
+		else
+		{
+			printf("\nPersona %d en la fila esta en Ventanilla\n", i);
+			printf("Nombre: %s\n", aux->nombre);
+			printf("ID: %d\n", aux->id);
+		}
+		i++;
+		aux = aux->siguiente;
+	}
+}
+
+void dividirLista(TCabs *cs, TCabs *preferente, TCabs *normal)
+{
+	TPersona  *aux=cs->inicio;
+	while(aux != NULL)
+	{
+		if(strcmp(aux->estado, "preferente")==0)
+			insertarEnFila(preferente, aux->nombre, aux->estado, aux->tramite, aux->id);
+		else
+			insertarEnFila(normal, aux->nombre, aux->estado, aux->tramite, aux->id);
+		
+		aux = aux->siguiente;
+	}	
+	printf("\n--- Lista de Preferentes ---\n");
+	mostrarFila(preferente);
+	printf("\n--- Lista de Normales ---\n");
+	mostrarFila(normal);
+}
+
+int main()
+{
+	int op, id;
+	TCabs cs, pr, no;
+	char nom[50], est[30], tram[40];
+	inicializaListaDoble(&cs);
+	inicializaListaDoble(&pr);
+	inicializaListaDoble(&no);
+	do
+	{
+		printf("\n-------MENU-------\n");
+		printf("1. Insertar persona en la fila\n2. Eliminar persona\n3. Mostar la fila\n4. Mostrar por tramite\n5. Dividir por estado\n6. Salir\n");
+		printf("Elegir una opcion:");
+		scanf("%d", &op);
+		switch(op)
+		{
+		case 1: 
+			printf("\nNombre: ");
+			scanf(" %[^\n]", nom);
+			printf("Estado: ");
+			scanf(" %[^\n]", est);
+			printf("Tramite: ");
+			scanf(" %[^\n]", tram);
+			printf("ID: ");
+			scanf("%d", &id);
+			insertarEnFila(&cs,nom, est, tram, id);
+			break;
+		case 2: 
+			printf("Insertar el id de la persona a eliminar: ");
+			scanf("%d", &id);
+			TPersona *elim = eliminaPersona(&cs, id);
+			{
+			if(elim)
+			{
+				printf("Se eliminó: %s (ID: %d)\n", elim->nombre, elim->id);
+				liberarPersona(elim);			
+			}
+			else
+			{
+				printf("No se encontró persona con ID %d\n", id);
+			}
+			}
+			break;
+		case 3: 
+			printf("\n----Fila del banco---\n");
+			mostrarFila(&cs);
+			break;
+		case 4: 
+			printf("\nFila de tramites de personas:");
+			mostrarTramite(&cs);
+			break;
+		case 5:
+			dividirLista(&cs, &pr, &no);
+			break;
+		case 6:
+			break;
+		}
+	} while(op!=6);
+}
